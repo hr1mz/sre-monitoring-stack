@@ -1,0 +1,21 @@
+name: verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: umask 077 && openssl rand -hex 32 >secret
+      - run: docker compose up --build -d --wait --wait-timeout 180
+      - run: bash test.sh
+      - run: docker compose down
+        if: always()
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: docker build -t portfolio:${{ github.sha }} . && docker save portfolio:${{ github.sha }} | gzip >image.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          path: image.tar.gz

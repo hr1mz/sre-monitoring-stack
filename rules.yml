@@ -1,0 +1,7 @@
+groups:
+  - name: availability
+    rules:
+      - alert: SiteDown
+        expr: site_ready == 0 or up{job="probe"} == 0
+        for: 6s
+        labels: {severity: warning}

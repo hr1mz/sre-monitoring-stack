@@ -1,0 +1,6 @@
+secret
+.env*
+*.tfstate*
+.terraform/
+__pycache__/
+*.dump

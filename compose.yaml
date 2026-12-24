@@ -1,0 +1,25 @@
+services:
+  target:
+    image: nginx:alpine
+  receiver:
+    build: .
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports: ["127.0.0.1:19090:9090"]
+    volumes: [./prom.yml:/etc/prometheus/prometheus.yml:ro, ./rules.yml:/etc/prometheus/rules.yml:ro]
+  alerts:
+    image: prom/alertmanager:v0.28.1
+    volumes: [./alerts.yml:/etc/alertmanager/alertmanager.yml:ro]
+    ports: ["127.0.0.1:19093:9093"]
+  loki:
+    image: grafana/loki:3.5.5
+    ports: ["127.0.0.1:13100:3100"]
+  grafana:
+    image: grafana/grafana:12.1.1
+    user: "0"
+    environment: {GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/password}
+    secrets: [password]
+    ports: ["127.0.0.1:13000:3000"]
+    volumes: [./sources.yml:/etc/grafana/provisioning/datasources/sources.yml:ro]
+secrets:
+  password: {file: secret}

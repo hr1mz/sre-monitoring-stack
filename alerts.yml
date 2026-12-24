@@ -1,0 +1,6 @@
+route: {receiver: log, group_wait: 1s, group_interval: 5s}
+receivers:
+  - name: log
+    webhook_configs:
+      - url: http://receiver:8000/events
+        send_resolved: true
