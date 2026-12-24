@@ -8,14 +8,21 @@ curl --retry 20 --retry-delay 2 --retry-connrefused -fsS localhost:13100/ready
 if docker compose ps --services --status running |grep -q grafana; then
   curl --retry 20 --retry-delay 2 --retry-connrefused -fsS localhost:13000/api/health
 fi
+wait_event(){
+  for attempt in $(seq 1 60); do
+    if curl -fsSG localhost:13100/loki/api/v1/query_range --data-urlencode 'query={job="alerts"}' --data-urlencode "start=$start" | grep -q "SiteDown $1"; then
+      echo "SiteDown $1"
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+start=$(date +%s%N)
 trap 'docker compose start target' EXIT
 docker compose stop target
-for attempt in $(seq 1 50); do
-  if curl -fsS localhost:19093/api/v2/alerts | grep -q SiteDown &&
-    curl -fsSG localhost:13100/loki/api/v1/query_range --data-urlencode 'query={job="alerts"}' |grep -q 'SiteDown firing'; then
-    echo "Alert delivered"
-    exit 0
-  fi
-  sleep 2
-done
-exit 1
+wait_event firing
+curl -fsS localhost:19093/api/v2/alerts | grep -q SiteDown
+docker compose start target
+trap - EXIT
+wait_event resolved
